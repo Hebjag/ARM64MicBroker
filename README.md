@@ -1,18 +1,26 @@
 # ARM64MicBroker
 
-A native **Windows ARM64** (`.NET 8`) replacement for the Dictate IT / Swift `DeviceBroker` local microphone service, built for laptops using the built-in microphone without external Olympus or Philips USB hardware.
+A native **ARM** replacement for the Dictate IT / Swift `DeviceBroker` local microphone service, supporting both **Windows ARM64** (`.NET 8`) and **macOS Apple Silicon (`aarch64` / `arm64`)** laptops using their built-in microphone without external Olympus or Philips USB hardware.
+
+## Supported Platforms
+- **Windows ARM64 (`win-arm64`)** — Native `.NET 8` WinForms tray app (`Arm64MicBroker/`)
+- **macOS Apple Silicon (`aarch64` / `arm64`)** — Native Swift menu bar app (`MacMicBroker/`), tested for M-series Macs
 
 ## Features
-- Native `win-arm64` ASP.NET Core SignalR host on `http://127.0.0.1:5000`
-- Laptop microphone capture via `NAudio` (`WaveInEvent`, 48 kHz mono 16-bit PCM)
-- Real-time 20 ms Opus encoding and Ogg/Opus packaging via `Concentus` & `Concentus.Oggfile`
+- Local ASP.NET Core SignalR-compatible host on `http://127.0.0.1:5000`
 - Compatible `/michub` SignalR endpoints plus lightweight stub hubs (`/spmhub`, `/pedalhub`, `/dvrhub`)
-- Runs silently in the background (`WinExe`) with a system tray icon and **Exit** menu
+- Real-time 48 kHz mono 16-bit PCM capture, 20 ms Opus encoding, and Ogg/Opus packaging:
+  - **Windows ARM64:** `NAudio` (`WaveInEvent`) + `Concentus` / `Concentus.Oggfile`
+  - **macOS AArch64:** `CoreAudio` / `AVAudioEngine` + native `AudioToolbox` (`kAudioFormatOpus`) & pure-Swift Ogg/Opus framing
+- Runs silently in the background with a **Windows system tray icon (Exit)** or **macOS top-right menu bar icon (Stop & Quit)**
 
 ## Project Structure
-- `Arm64MicBroker/` — Main Windows ARM64 tray application & SignalR server
-- `MacMicBroker/` — Native macOS Apple Silicon (`arm64`) Swift port with top-right menu bar icon
+- `Arm64MicBroker/` — Windows ARM64 tray application & SignalR server
+- `MacMicBroker/` — macOS Apple Silicon (`aarch64` / `arm64`) Swift port & `.pkg`/`.dmg` installer builder
 - `Installer/SetupApp/` — Standalone Windows ARM64 GUI installer (`SwiftArm64MicBroker-Setup.exe`)
+
+## Downloads
+Prebuilt macOS Apple Silicon installers (`.pkg` and `.dmg`) are available on the [Releases](https://github.com/Hebjag/ARM64MicBroker/releases) page.
 
 ## Build & Publish (Windows ARM64)
 Requires [.NET 8 SDK (ARM64)](https://dotnet.microsoft.com/download/dotnet/8.0):
