@@ -11,6 +11,7 @@ A native **Windows ARM64** (`.NET 8`) replacement for the Dictate IT / Swift `De
 
 ## Project Structure
 - `Arm64MicBroker/` — Main Windows ARM64 tray application & SignalR server
+- `MacMicBroker/` — Native macOS Apple Silicon (`arm64`) Swift port with top-right menu bar icon
 - `Installer/SetupApp/` — Standalone Windows ARM64 GUI installer (`SwiftArm64MicBroker-Setup.exe`)
 
 ## Build & Publish (Windows ARM64)
@@ -19,3 +20,13 @@ Requires [.NET 8 SDK (ARM64)](https://dotnet.microsoft.com/download/dotnet/8.0):
 ```powershell
 dotnet publish Arm64MicBroker/Arm64MicBroker.csproj -c Release -r win-arm64 --self-contained true -o Arm64MicBroker/publish
 ```
+
+## Build & Run (macOS Apple Silicon / M3)
+Requires Xcode Command Line Tools (`swiftc`):
+
+```bash
+./MacMicBroker/build_app.sh
+open MacMicBroker/build/SwiftMacMicBroker.app
+```
+
+- Runs silently as a menu-bar-only app (`LSUIElement`) with a microphone icon in the top-right macOS menu bar and a **Stop & Quit** button.

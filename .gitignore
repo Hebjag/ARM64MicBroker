@@ -19,3 +19,8 @@ Installer/*.CAB
 # Third-party proprietary ClickOnce downloads
 DeviceBroker/
 IntegrationBroker/
+
+# macOS Swift build outputs
+.DS_Store
+.build/
+MacMicBroker/build/
