@@ -1,0 +1,21 @@
+# .NET build artifacts
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+# Installer build outputs & large binaries (exceeds GitHub 100MB limit)
+Installer/out/
+Installer/payload.zip
+Installer/~*
+Installer/*.DDF
+Installer/*.CAB
+*.exe
+*.dll
+*.pdb
+
+# Third-party proprietary ClickOnce downloads
+DeviceBroker/
+IntegrationBroker/

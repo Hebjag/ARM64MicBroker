@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>..\..\Arm64MicBroker\app.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-arm64</RuntimeIdentifier>
+    <AssemblyName>SwiftArm64MicBroker-Setup</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\payload.zip" LogicalName="payload.zip" />
+    <EmbeddedResource Include="..\..\Arm64MicBroker\app.ico" LogicalName="app.ico" />
+  </ItemGroup>
+
+</Project>
