@@ -1,0 +1,7 @@
+Installation Complete!
+
+Swift Mac Mic Broker has been installed and started.
+
+• Look for the microphone icon in the top-right macOS menu bar.
+• Click Allow if macOS asks for Microphone access.
+• To stop the service at any time, click the top-right microphone icon and select "Stop & Quit".

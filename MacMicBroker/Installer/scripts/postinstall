@@ -1,0 +1,13 @@
+#!/bin/bash
+DEST_DIR="${2:-/Applications}"
+APP_PATH="${DEST_DIR%/}/SwiftMacMicBroker.app"
+CONSOLE_USER=$(stat -f "%Su" /dev/console 2>/dev/null || true)
+
+if [ -d "$APP_PATH" ]; then
+    xattr -dr com.apple.quarantine "$APP_PATH" >/dev/null 2>&1 || true
+fi
+
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -d "$APP_PATH" ]; then
+    su -l "$CONSOLE_USER" -c "open '$APP_PATH'" >/dev/null 2>&1 || true
+fi
+exit 0

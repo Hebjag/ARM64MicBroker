@@ -29,4 +29,11 @@ Requires Xcode Command Line Tools (`swiftc`):
 open MacMicBroker/build/SwiftMacMicBroker.app
 ```
 
+To build the Apple Silicon installers (`.pkg` and `.dmg`):
+
+```bash
+./MacMicBroker/build_installer.sh
+```
+
+- Outputs `MacMicBroker/build/SwiftMacMicBroker-1.0.0-arm64.pkg` and `MacMicBroker/build/SwiftMacMicBroker-1.0.0-arm64.dmg`.
 - Runs silently as a menu-bar-only app (`LSUIElement`) with a microphone icon in the top-right macOS menu bar and a **Stop & Quit** button.

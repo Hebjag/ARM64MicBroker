@@ -1,0 +1,7 @@
+Swift Mac Mic Broker (Apple Silicon)
+
+This installer places SwiftMacMicBroker.app in your Applications folder.
+
+• Native Apple Silicon (arm64) build for M-series Macs
+• Runs SignalR MicHub server on http://127.0.0.1:5000
+• Adds a microphone icon to the top-right menu bar with a Stop & Quit menu
