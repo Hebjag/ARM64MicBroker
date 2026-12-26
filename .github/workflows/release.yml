@@ -137,31 +137,165 @@ jobs:
             Installer/dist/SwiftBroker-Win-ARM64-DotNet8-*-Standalone.zip
             Installer/dist/SwiftBroker-Win-ARM64-DotNet8-*-Installer.exe
 
-  build-macos-arm64:
-    name: macOS Apple Silicon (Swift)
+  build-macos:
+    name: macOS ${{ matrix.label }} (Swift)
     runs-on: macos-latest
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            label: Apple Silicon
+            asset_arch: ARM64
+          - arch: x86_64
+            label: Intel
+            asset_arch: x86_64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build macOS ARM64 installers (.pkg and .dmg)
+      - name: Build macOS ${{ matrix.label }} installers (.pkg and .dmg)
         run: |
           TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
           [ -n "$TAG" ] || TAG="v1.0.0"
+          VERSION="${TAG#v}"
           chmod +x MacMicBroker/build_app.sh MacMicBroker/build_installer.sh
-          ./MacMicBroker/build_installer.sh
+          ARCH="${{ matrix.arch }}" VERSION="$VERSION" ./MacMicBroker/build_installer.sh
           mkdir -p MacMicBroker/dist
-          cp MacMicBroker/build/*.dmg "MacMicBroker/dist/SwiftBroker-macOS-ARM64-Swift-${TAG}-Installer.dmg"
-          cp MacMicBroker/build/*.pkg "MacMicBroker/dist/SwiftBroker-macOS-ARM64-Swift-${TAG}-Installer.pkg"
+          cp "MacMicBroker/build/SwiftMacMicBroker-${VERSION}-${{ matrix.arch }}.dmg" \
+             "MacMicBroker/dist/SwiftBroker-macOS-${{ matrix.asset_arch }}-Swift-${TAG}-Installer.dmg"
+          cp "MacMicBroker/build/SwiftMacMicBroker-${VERSION}-${{ matrix.arch }}.pkg" \
+             "MacMicBroker/dist/SwiftBroker-macOS-${{ matrix.asset_arch }}-Swift-${TAG}-Installer.pkg"
           ls -lh MacMicBroker/dist/
 
-      - name: Upload macOS ARM64 artifacts
+      - name: Upload macOS ${{ matrix.label }} artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: macos-arm64
+          name: macos-${{ matrix.arch }}
           path: |
-            MacMicBroker/dist/SwiftBroker-macOS-ARM64-Swift-*-Installer.dmg
-            MacMicBroker/dist/SwiftBroker-macOS-ARM64-Swift-*-Installer.pkg
+            MacMicBroker/dist/SwiftBroker-macOS-${{ matrix.asset_arch }}-Swift-*-Installer.dmg
+            MacMicBroker/dist/SwiftBroker-macOS-${{ matrix.asset_arch }}-Swift-*-Installer.pkg
+
+  build-linux:
+    name: Linux x86_64 (.deb & openSUSE .rpm)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux audio and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev pkg-config rpm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        working-directory: SwiftBrokerWinArmRust
+        run: cargo test --features linux-audio
+
+      - name: Build release binary (with ALSA audio)
+        working-directory: SwiftBrokerWinArmRust
+        run: cargo build --release --features linux-audio
+
+      - name: Package .deb and openSUSE .rpm
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          [ -n "$TAG" ] || TAG="v1.0.0"
+          VERSION="${TAG#v}"
+          BIN="SwiftBrokerWinArmRust/target/release/SwiftBrokerWinArmRust"
+          mkdir -p dist
+
+          # --- 1. Debian / Ubuntu .deb ---
+          DEB_DIR="pkg-deb"
+          rm -rf "$DEB_DIR"
+          mkdir -p "$DEB_DIR/DEBIAN" "$DEB_DIR/usr/bin" "$DEB_DIR/usr/lib/systemd/user" "$DEB_DIR/usr/share/applications"
+          cp "$BIN" "$DEB_DIR/usr/bin/swiftbroker"
+          chmod 0755 "$DEB_DIR/usr/bin/swiftbroker"
+
+          cat > "$DEB_DIR/usr/lib/systemd/user/swiftbroker.service" <<'EOF'
+          [Unit]
+          Description=SwiftBroker local SignalR microphone service (127.0.0.1:5000)
+          After=sound.target network.target
+
+          [Service]
+          ExecStart=/usr/bin/swiftbroker
+          Restart=on-failure
+
+          [Install]
+          WantedBy=default.target
+          EOF
+
+          cat > "$DEB_DIR/usr/share/applications/swiftbroker.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Swift Mic Broker
+          Comment=Local SignalR microphone broker (http://127.0.0.1:5000)
+          Exec=/usr/bin/swiftbroker
+          Terminal=false
+          Categories=AudioVideo;Utility;
+          EOF
+
+          cat > "$DEB_DIR/DEBIAN/control" <<EOF
+          Package: swiftbroker
+          Version: ${VERSION}
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Depends: libasound2t64 | libasound2
+          Maintainer: ARM64MicBroker contributors <https://github.com/Hebjag/ARM64MicBroker>
+          Description: Native Rust local SignalR microphone broker for Dictate IT / Swift
+          EOF
+
+          dpkg-deb --build "$DEB_DIR" "dist/SwiftBroker-Linux-x86_64-Rust-${TAG}-Installer.deb"
+
+          # --- 2. openSUSE / Fedora .rpm ---
+          RPM_ROOT="$PWD/rpmbuild"
+          rm -rf "$RPM_ROOT"
+          mkdir -p "$RPM_ROOT"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cp "$BIN" "$RPM_ROOT/SOURCES/swiftbroker"
+          cp "$DEB_DIR/usr/lib/systemd/user/swiftbroker.service" "$RPM_ROOT/SOURCES/swiftbroker.service"
+          cp "$DEB_DIR/usr/share/applications/swiftbroker.desktop" "$RPM_ROOT/SOURCES/swiftbroker.desktop"
+
+          cat > "$RPM_ROOT/SPECS/swiftbroker.spec" <<EOF
+          Name:           swiftbroker
+          Version:        ${VERSION}
+          Release:        1
+          Summary:        Native Rust local SignalR microphone broker for Dictate IT / Swift
+          License:        MIT
+          URL:            https://github.com/Hebjag/ARM64MicBroker
+          BuildArch:      x86_64
+          Requires:       (alsa-lib or libasound2)
+
+          %description
+          A lightweight Rust replacement for the Dictate IT / Swift DeviceBroker
+          local SignalR microphone service listening on http://127.0.0.1:5000.
+
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/lib/systemd/user
+          mkdir -p %{buildroot}/usr/share/applications
+          install -m 0755 %{_sourcedir}/swiftbroker %{buildroot}/usr/bin/swiftbroker
+          install -m 0644 %{_sourcedir}/swiftbroker.service %{buildroot}/usr/lib/systemd/user/swiftbroker.service
+          install -m 0644 %{_sourcedir}/swiftbroker.desktop %{buildroot}/usr/share/applications/swiftbroker.desktop
+
+          %files
+          /usr/bin/swiftbroker
+          /usr/lib/systemd/user/swiftbroker.service
+          /usr/share/applications/swiftbroker.desktop
+          EOF
+
+          rpmbuild --define "_topdir $RPM_ROOT" -bb "$RPM_ROOT/SPECS/swiftbroker.spec"
+          cp "$RPM_ROOT/RPMS/x86_64/"*.rpm "dist/SwiftBroker-Linux-x86_64-Rust-${TAG}-Installer.rpm"
+          ls -lh dist/
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64-rust
+          path: |
+            dist/SwiftBroker-Linux-x86_64-Rust-*-Installer.deb
+            dist/SwiftBroker-Linux-x86_64-Rust-*-Installer.rpm
 
   publish-release:
     name: Publish GitHub Release
@@ -169,7 +303,8 @@ jobs:
     needs:
       - build-win-rust
       - build-win-dotnet
-      - build-macos-arm64
+      - build-macos
+      - build-linux
     steps:
       - name: Download all built artifacts
         uses: actions/download-artifact@v4
@@ -194,3 +329,7 @@ jobs:
             release-assets/SwiftBroker-Win-ARM64-DotNet8-*-Installer.exe
             release-assets/SwiftBroker-macOS-ARM64-Swift-*-Installer.dmg
             release-assets/SwiftBroker-macOS-ARM64-Swift-*-Installer.pkg
+            release-assets/SwiftBroker-macOS-x86_64-Swift-*-Installer.dmg
+            release-assets/SwiftBroker-macOS-x86_64-Swift-*-Installer.pkg
+            release-assets/SwiftBroker-Linux-x86_64-Rust-*-Installer.deb
+            release-assets/SwiftBroker-Linux-x86_64-Rust-*-Installer.rpm

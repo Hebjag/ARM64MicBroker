@@ -29,14 +29,14 @@ pub struct AudioRecorderService {
     state: Mutex<RecorderState>,
     ram_storage: Mutex<HashMap<String, AudioFile>>,
     local_storage_dir: PathBuf,
-    #[cfg(windows)]
+    #[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
     active_stream: Mutex<Option<SendStream>>,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
 struct SendStream(cpal::Stream);
 
-#[cfg(windows)]
+#[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
 unsafe impl Send for SendStream {}
 
 impl AudioRecorderService {
@@ -63,7 +63,7 @@ impl AudioRecorderService {
             }),
             ram_storage: Mutex::new(HashMap::new()),
             local_storage_dir,
-            #[cfg(windows)]
+            #[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
             active_stream: Mutex::new(None),
         })
     }
@@ -88,7 +88,7 @@ impl AudioRecorderService {
         }
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
     pub fn get_recording_devices(&self) -> Vec<RecordingDevice> {
         use cpal::traits::{DeviceTrait, HostTrait};
         let host = cpal::default_host();
@@ -116,7 +116,7 @@ impl AudioRecorderService {
         out
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, all(target_os = "linux", feature = "linux-audio"))))]
     pub fn get_recording_devices(&self) -> Vec<RecordingDevice> {
         vec![]
     }
@@ -142,7 +142,7 @@ impl AudioRecorderService {
         s.volume_tx.subscribe()
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
     pub fn begin_recording(
         self: &Arc<Self>,
         device_id: i32,
@@ -250,7 +250,7 @@ impl AudioRecorderService {
         Ok(rx)
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, all(target_os = "linux", feature = "linux-audio"))))]
     pub fn begin_recording(
         self: &Arc<Self>,
         _device_id: i32,
@@ -260,7 +260,7 @@ impl AudioRecorderService {
     }
 
     pub fn stop_recording(&self) {
-        #[cfg(windows)]
+        #[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
         {
             if let Ok(mut guard) = self.active_stream.lock() {
                 drop(guard.take());
@@ -509,12 +509,27 @@ fn default_cache_dir() -> PathBuf {
                 .join("Arm64AudioCache");
         }
     }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
+            return PathBuf::from(xdg)
+                .join("swiftbroker")
+                .join("audio_cache");
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("swiftbroker")
+                .join("audio_cache");
+        }
+    }
     std::env::temp_dir()
         .join("Dictate IT Device")
         .join("Arm64AudioCache")
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
 fn stable_guid_for_name(name: &str) -> String {
     let mut hasher = Sha1::new();
     hasher.update(name.as_bytes());
@@ -526,7 +541,7 @@ fn stable_guid_for_name(name: &str) -> String {
     )
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, all(target_os = "linux", feature = "linux-audio")))]
 fn downmix_and_resample_i16(interleaved: &[i16], channels: usize, input_rate: u32) -> Vec<i16> {
     if interleaved.is_empty() || channels == 0 {
         return Vec::new();

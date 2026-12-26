@@ -19,6 +19,13 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi
 ureq = "3"
 uuid = { version = "1", features = ["v4"] }
 
+[features]
+default = []
+linux-audio = ["dep:cpal"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+cpal = { version = "0.15", optional = true }
+
 [target.'cfg(windows)'.dependencies]
 cpal = "0.15"
 windows-sys = { version = "0.59", features = [

@@ -24,10 +24,11 @@ SWIFT_FILES=(
     "$SCRIPT_DIR/Sources/App/main.swift"
 )
 
-echo "Compiling $APP_NAME for arm64-apple-macosx13.0..."
+ARCH="${ARCH:-arm64}"
+echo "Compiling $APP_NAME for ${ARCH}-apple-macosx13.0..."
 swiftc \
     -O \
-    -target arm64-apple-macosx13.0 \
+    -target "${ARCH}-apple-macosx13.0" \
     -module-cache-path "$MODULE_CACHE" \
     -Xcc -fmodules-cache-path="$MODULE_CACHE" \
     -framework AppKit \

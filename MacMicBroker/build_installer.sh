@@ -3,21 +3,28 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_NAME="SwiftMacMicBroker"
-VERSION="1.0.0"
+ARCH="${ARCH:-arm64}"
+VERSION="${VERSION:-1.0.0}"
 BUILD_DIR="$SCRIPT_DIR/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INST_DIR="$SCRIPT_DIR/Installer"
 PKG_ROOT="$BUILD_DIR/pkg_root"
 DMG_STAGE="$BUILD_DIR/dmg_stage"
 COMPONENT_PKG="$BUILD_DIR/${APP_NAME}-component.pkg"
-OUT_PKG="$BUILD_DIR/${APP_NAME}-${VERSION}-arm64.pkg"
-OUT_DMG="$BUILD_DIR/${APP_NAME}-${VERSION}-arm64.dmg"
+DIST_XML="$BUILD_DIR/distribution-${ARCH}.xml"
+OUT_PKG="$BUILD_DIR/${APP_NAME}-${VERSION}-${ARCH}.pkg"
+OUT_DMG="$BUILD_DIR/${APP_NAME}-${VERSION}-${ARCH}.dmg"
 
-"$SCRIPT_DIR/build_app.sh"
+ARCH="$ARCH" "$SCRIPT_DIR/build_app.sh"
 
 chmod +x "$INST_DIR/scripts/preinstall" "$INST_DIR/scripts/postinstall"
 
-# 1. Build Apple Silicon .pkg installer
+# Patch hostArchitectures for target arch (arm64 or x86_64)
+sed -e "s/hostArchitectures=\"arm64\"/hostArchitectures=\"${ARCH}\"/" \
+    -e "s/version=\"1.0.0\"/version=\"${VERSION}\"/" \
+    "$INST_DIR/distribution.xml" > "$DIST_XML"
+
+# 1. Build macOS .pkg installer
 rm -rf "$PKG_ROOT" "$COMPONENT_PKG" "$OUT_PKG"
 mkdir -p "$PKG_ROOT"
 ditto "$APP_BUNDLE" "$PKG_ROOT/$APP_NAME.app"
@@ -32,12 +39,12 @@ pkgbuild \
     "$COMPONENT_PKG"
 
 productbuild \
-    --distribution "$INST_DIR/distribution.xml" \
+    --distribution "$DIST_XML" \
     --resources "$INST_DIR/resources" \
     --package-path "$BUILD_DIR" \
     "$OUT_PKG"
 
-rm -rf "$PKG_ROOT" "$COMPONENT_PKG"
+rm -rf "$PKG_ROOT" "$COMPONENT_PKG" "$DIST_XML"
 
 # 2. Build Apple Silicon .dmg disk image
 rm -rf "$DMG_STAGE" "$OUT_DMG"
