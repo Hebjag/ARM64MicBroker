@@ -54,6 +54,28 @@ jobs:
           Remove-Item -Recurse -Force $stage
           Get-Item dist\* | Format-Table Name, Length
 
+      - name: Build Inno Setup installer
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          if (-not $tag) { $tag = "v1.0.0" }
+          $version = $tag.TrimStart("v")
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) {
+              $iscc = $candidate
+            } else {
+              choco install innosetup -y --no-progress
+              if (Test-Path $candidate) {
+                $iscc = $candidate
+              } else {
+                $iscc = "iscc.exe"
+              }
+            }
+          }
+          & $iscc "/DMyAppVersion=$version" "installer\SwiftBrokerWinArmRust.iss"
+          Get-Item dist\* | Format-Table Name, Length
+
       - name: Upload Windows ARM64 Rust artifact
         uses: actions/upload-artifact@v4
         with:
@@ -61,6 +83,7 @@ jobs:
           path: |
             SwiftBrokerWinArmRust/dist/SwiftBroker-Win-ARM64-Rust-*-Standalone.exe
             SwiftBrokerWinArmRust/dist/SwiftBroker-Win-ARM64-Rust-*-Standalone.zip
+            SwiftBrokerWinArmRust/dist/SwiftBroker-Win-ARM64-Rust-*-Installer.exe
 
   build-win-dotnet:
     name: Windows ARM64 (.NET 8)
@@ -166,6 +189,7 @@ jobs:
           files: |
             release-assets/SwiftBroker-Win-ARM64-Rust-*-Standalone.exe
             release-assets/SwiftBroker-Win-ARM64-Rust-*-Standalone.zip
+            release-assets/SwiftBroker-Win-ARM64-Rust-*-Installer.exe
             release-assets/SwiftBroker-Win-ARM64-DotNet8-*-Standalone.zip
             release-assets/SwiftBroker-Win-ARM64-DotNet8-*-Installer.exe
             release-assets/SwiftBroker-macOS-ARM64-Swift-*-Installer.dmg
