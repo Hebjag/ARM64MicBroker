@@ -355,14 +355,19 @@ mod tests {
     #[test]
     fn embedded_ico_selects_expected_sizes() {
         let ico = include_bytes!("../app.ico");
-        let e16 = select_ico_entry(ico, 16).expect("16px icon entry");
-        assert_eq!(e16.len(), 865);
-        assert_eq!(&e16[..8], &[137, 80, 78, 71, 13, 10, 26, 10]); // PNG signature
+        let e16 = select_ico_entry(ico, 16).expect("16px DIB32 icon entry");
+        assert_eq!(e16.len(), 1128);
+        assert_eq!(&e16[..4], &40u32.to_le_bytes()); // BITMAPINFOHEADER
 
-        let e32 = select_ico_entry(ico, 32).expect("32px icon entry");
-        assert_eq!(e32.len(), 1676);
+        let e24 = select_ico_entry(ico, 24).expect("24px DIB32 icon entry");
+        assert_eq!(e24.len(), 2440);
+        assert_eq!(&e24[..4], &40u32.to_le_bytes());
 
-        let e24 = select_ico_entry(ico, 24).expect("closest icon >= 24px");
-        assert_eq!(e24.len(), 1676); // picks 32px
+        let e32 = select_ico_entry(ico, 32).expect("32px DIB32 icon entry");
+        assert_eq!(e32.len(), 4264);
+        assert_eq!(&e32[..4], &40u32.to_le_bytes());
+
+        let e256 = select_ico_entry(ico, 256).expect("256px PNG icon entry");
+        assert_eq!(&e256[..8], &[137, 80, 78, 71, 13, 10, 26, 10]);
     }
 }
